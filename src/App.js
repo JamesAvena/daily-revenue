@@ -1,10 +1,19 @@
 import { useEffect, useState } from "react";
 import { onAuthStateChanged, signOut } from "firebase/auth";
-import { auth } from "./firebase";
+import { doc, getDoc, setDoc } from "firebase/firestore";
+import { auth, db } from "./firebase";
+
 import Login from "./Login";
 import DailyRevenue from "./DailyRevenue";
+import MonthlyReport from "./MonthlyReport";
+import ItemReport from "./ItemReport";
+
 
 function App() {
+
+    const [items, setItems] = useState([]);
+    const [entries, setEntries] = useState([]);
+    const [loaded, setLoaded] = useState(false);
 
     const [user, setUser] = useState(null);
     const [loading, setLoading] = useState(true);
@@ -13,6 +22,16 @@ function App() {
         localStorage.getItem("theme") || "light"
     );
 
+    const [page, setPage] = useState("daily");
+
+    const navButtonStyle = (active) => ({
+        padding: "6px 14px",
+        borderRadius: 999,               // pill shape
+        fontWeight: active ? "600" : "normal",
+        background: active ? "var(--muted-bg)" : "transparent",
+        color: "var(--text-color)",
+        border: "1px solid var(--border-color)",
+    });
 
     useEffect(() => {
         document.documentElement.setAttribute("data-theme", theme);
@@ -26,8 +45,48 @@ function App() {
             setLoading(false);
         });
 
+
+
         return () => unsubscribe();
     }, []);
+
+    useEffect(() => {
+        if (!user) return;
+
+        const loadData = async () => {
+            const ref = doc(db, "users", user.uid);
+            const snap = await getDoc(ref);
+
+            if (snap.exists()) {
+                const data = snap.data();
+                setItems(data.items || ["Manok", "Gulay"]);
+                setEntries(data.entries || []);
+            } else {
+                await setDoc(ref, {
+                    items: ["Manok", "Gulay"],
+                    entries: [],
+                });
+                setItems(["Manok", "Gulay"]);
+                setEntries([]);
+            }
+
+            setLoaded(true);
+        };
+
+        loadData();
+    }, [user]);
+
+    useEffect(() => {
+        if (!loaded || !user) return;
+
+        const saveData = async () => {
+            const ref = doc(db, "users", user.uid);
+            await setDoc(ref, { items, entries });
+        };
+
+        saveData();
+    }, [items, entries, loaded, user]);
+
 
     // ⏳ Wait until Firebase checks auth
     if (loading) {
@@ -44,7 +103,6 @@ function App() {
         <div>
 
             {/* ✅ Header */}
-
             <header
                 style={{
                     display: "flex",
@@ -56,16 +114,18 @@ function App() {
                     borderBottom: "1px solid var(--border-color)",
                     position: "sticky",
                     top: 0,
-                    zIndex: 10
+                    zIndex: 10,
+                    marginBottom: 6
                 }}
             >
 
                 <h2 style={{ margin: 0 }}>📱 Daily Revenue</h2>
 
-                <div style={{ display: "flex", gap: 10 }}>
+
+                <div style={{ display: "flex", gap: 8 }}>
+
                     <button
                         onClick={() => setTheme(theme === "light" ? "dark" : "light")}
-                        style={{ padding: "6px 10px" }}
                     >
                         {theme === "light" ? "🌙 Dark" : "☀️ Light"}
                     </button>
@@ -74,11 +134,60 @@ function App() {
                         Logout
                     </button>
                 </div>
+
             </header>
+
+            {/* ✅ Simple centered navigation bar */}
+            <div
+                style={{
+                    display: "flex",
+                    justifyContent: "center",
+                    gap: 12,
+                    padding: "12px 0",
+                    background: "var(--card-bg)",
+                    borderBottom: "1px solid var(--border-color)",
+                }}
+            >
+                <button
+                    onClick={() => setPage("daily")}
+                    style={navButtonStyle(page === "daily")}
+                >
+                    Daily
+                </button>
+
+                <button
+                    onClick={() => setPage("monthly")}
+                    style={navButtonStyle(page === "monthly")}
+                >
+                    Monthly
+                </button>
+
+                <button
+                    onClick={() => setPage("items")}
+                    style={navButtonStyle(page === "items")}
+                >
+                    items
+                </button>
+            </div>
 
             {/* ✅ Main App */}
             <div style={{ padding: 16 }}>
-                <DailyRevenue />
+                {page === "daily" && (
+                    <DailyRevenue
+                        items={items}
+                        setItems={setItems}
+                        entries={entries}
+                        setEntries={setEntries}
+                    />
+                )}
+
+                {page === "monthly" && (
+                    <MonthlyReport entries={entries} />
+                )}
+
+                {page === "items" && (
+                    <ItemReport entries={entries} />
+                )}
             </div>
 
         </div>

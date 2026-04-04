@@ -1,28 +1,12 @@
-// Import Firestore database instance
-import { db } from "./firebase";
-
-// Import Firestore helpers for reading and writing documents
-import { doc, getDoc, setDoc } from "firebase/firestore";
-
 // Import React hooks for state and side effects
 import { useState, useEffect } from "react";
 
-export default function DailyRevenue() {
-
-    /* ===============================
-       STATE DECLARATIONS
-       =============================== */
-
-    // List of item names (Manok, Gulay, etc.)
-    // Initially set to defaults, later overwritten by Firestore
-    const [items, setItems] = useState(["Manok", "Gulay"]);
-
-    // All revenue entries (paid and utang)
-    const [entries, setEntries] = useState([]);
-
-    // Flag to indicate that Firestore data has finished loading
-    // Prevents overwriting database with empty state on first render
-    const [loaded, setLoaded] = useState(false);
+export default function DailyRevenue({
+    items,
+    setItems,
+    entries,
+    setEntries,
+}) {
 
     // Temp input for adding a new item
     const [newItem, setNewItem] = useState("");
@@ -40,34 +24,7 @@ export default function DailyRevenue() {
        FIRESTORE DATA LOADING (READ)
        =============================== */
 
-    // Load shared data from Firestore when the app starts
-    useEffect(() => {
-        const loadData = async () => {
-            // Reference to the shared app document
-            const ref = doc(db, "shared", "app");
 
-            // Read data from Firestore
-            const snap = await getDoc(ref);
-
-            if (snap.exists()) {
-                // If data exists, load it into state
-                const data = snap.data();
-                setItems(data.items || ["Manok", "Gulay"]);
-                setEntries(data.entries || []);
-            } else {
-                // If not, create initial structure in Firestore
-                await setDoc(ref, {
-                    items: ["Manok", "Gulay"],
-                    entries: []
-                });
-            }
-
-            // Mark initial loading as complete
-            setLoaded(true);
-        };
-
-        loadData();
-    }, []);
 
     /* ===============================
        KEEP FORM ITEM IN SYNC
@@ -81,24 +38,7 @@ export default function DailyRevenue() {
         }
     }, [items]);
 
-    /* ===============================
-       FIRESTORE DATA SAVING (WRITE)
-       =============================== */
 
-    // Save items and entries to Firestore whenever they change
-    useEffect(() => {
-        // Do not save until initial Firestore load is done
-        if (!loaded) return;
-
-        const saveData = async () => {
-            const ref = doc(db, "shared", "app");
-
-            // Overwrite Firestore document with current state
-            await setDoc(ref, { items, entries });
-        };
-
-        saveData();
-    }, [items, entries, loaded]);
 
     /* ===============================
        ITEM MANAGEMENT
@@ -256,7 +196,7 @@ export default function DailyRevenue() {
             <section className="card">
                 <h3>Summary</h3>
                 <p>✅ Paid: ₱{totalPaid}</p>
-                <p>❌ Utang: ₱{totalDebt}</p>
+                <p>⏳ Unpaid: ₱{totalDebt}</p>
             </section>
 
             {/* Entries List */}
@@ -265,11 +205,39 @@ export default function DailyRevenue() {
 
                 {dailyEntries.map(e => (
                     <div key={e.id} className="entry">
+                        {/* Item + Amount */}
                         <strong>{e.item}</strong> — ₱{e.amount}
-                        {e.paid ? " ✅" : " ❌"}
-                        <br />
-                        <small>{e.notes}</small>
-                        <button onClick={() => removeEntry(e.id)}>Delete</button>
+                        {e.paid ? " ✅ Paid" : " ⏳ Unpaid"}
+
+                        {/* Notes */}
+                        {e.notes && (
+                            <div style={{ marginTop: 4, fontSize: 13, opacity: 0.85 }}>
+                                {e.notes}
+                            </div>
+                        )}
+
+                        {/* Action buttons */}
+                        <div
+                            style={{
+                                display: "flex",
+                                gap: 10,
+                                marginTop: 10
+                            }}
+                        >
+                            <button
+                                style={{ flex: 1 }}
+                                //onClick={() => startEdit(e)}   // edit logic comes next
+                            >
+                                ✏️ Edit
+                            </button>
+
+                            <button
+                                style={{ flex: 1 }}
+                                onClick={() => removeEntry(e.id)}
+                            >
+                                🗑 Delete
+                            </button>
+                        </div>
                     </div>
                 ))}
             </section>
