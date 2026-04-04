@@ -296,7 +296,7 @@ export default function DailyRevenue({
                     <select
                         value={form.item}
                         onChange={e => {
-                            const selected = items.find(i => i.name === e.target.value);
+                            const selected = sortedItems.find(i => i.name === e.target.value);
                             setForm({
                                 ...form,
                                 item: selected.name,
@@ -305,8 +305,10 @@ export default function DailyRevenue({
                             });
                         }}
                     >
-                        {items.map(i => (
-                            <option key={i.name}>{i.name}</option>
+                        {sortedItems.map(i => (
+                            <option key={i.name} value={i.name}>
+                                {i.name}
+                            </option>
                         ))}
                     </select>
 
@@ -352,7 +354,6 @@ export default function DailyRevenue({
                     </button>
                 </section>
             )}
-            ``
 
             {/* SUMMARY */}
             <section className="card">
