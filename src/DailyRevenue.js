@@ -40,7 +40,8 @@ export default function DailyRevenue({
        SORT ITEMS
        ===================== */
     const [sortOrder, setSortOrder] = useState("asc");
-
+    // Sort entries: "newest" | "oldest"
+    const [entrySort, setEntrySort] = useState("newest");
     /* =====================
        ADD ENTRY FORM
        ===================== */
@@ -173,7 +174,14 @@ export default function DailyRevenue({
     /* =====================
        SUMMARY
        ===================== */
-    const dailyEntries = entries.filter(e => e.date === form.date);
+    const dailyEntries = [...entries]
+        .filter(e => e.date === form.date)
+        .sort((a, b) => {
+            if (entrySort === "newest") {
+                return b.id - a.id; // newest first
+            }
+            return a.id - b.id;   // oldest first
+        });
     const totalPaid = dailyEntries.reduce((s, e) => s + e.amountPaid, 0);
     const totalUnpaid = dailyEntries.reduce(
         (s, e) => s + (e.amountTotal - e.amountPaid),
@@ -356,6 +364,15 @@ export default function DailyRevenue({
             {/* ENTRIES */}
             <section className="card">
                 <h3>Entries</h3>
+
+                <button
+                    className="secondary-btn"
+                    onClick={() =>
+                        setEntrySort(entrySort === "newest" ? "oldest" : "newest")
+                    }
+                >
+                    Sort by {entrySort === "newest" ? "Newest ↑" : "Oldest ↓"}
+                </button>
 
                 {dailyEntries.map(e => (
                     <div key={e.id} className="entry-row">
