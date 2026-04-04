@@ -215,19 +215,33 @@ export default function DailyRevenue() {
 
                 <input
                     type="number"
-                    placeholder="Amount"
+                    placeholder="Amount (₱)"
                     value={form.amount}
                     onChange={e => setForm({ ...form, amount: e.target.value })}
                 />
 
-                <label>
+                <div
+                    style={{
+                        display: "flex",
+                        alignItems: "center",
+                        gap: 10,
+                        marginTop: 10,
+                        padding: "12px 14px",
+                        borderRadius: 10,
+                        background: "var(--muted-bg)",
+                        color: "var(--text-color)"
+                    }}
+                >
                     <input
                         type="checkbox"
                         checked={form.paid}
                         onChange={e => setForm({ ...form, paid: e.target.checked })}
+                        style={{ transform: "scale(1.3)" }}
                     />
-                    Paid
-                </label>
+                    <span style={{ fontSize: 16, fontWeight: 500 }}>
+                        Mark as Paid
+                    </span>
+                </div>
 
                 <textarea
                     placeholder="Notes"

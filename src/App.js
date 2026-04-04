@@ -5,8 +5,19 @@ import Login from "./Login";
 import DailyRevenue from "./DailyRevenue";
 
 function App() {
+
     const [user, setUser] = useState(null);
     const [loading, setLoading] = useState(true);
+
+    const [theme, setTheme] = useState(
+        localStorage.getItem("theme") || "light"
+    );
+
+
+    useEffect(() => {
+        document.documentElement.setAttribute("data-theme", theme);
+        localStorage.setItem("theme", theme);
+    }, [theme]);
 
     // 🔐 Listen for login / logout
     useEffect(() => {
@@ -33,30 +44,36 @@ function App() {
         <div>
 
             {/* ✅ Header */}
+
             <header
                 style={{
                     display: "flex",
                     justifyContent: "space-between",
                     alignItems: "center",
                     padding: "10px 16px",
-                    borderBottom: "1px solid #ddd",
-                    background: "#fff",
+                    background: "var(--card-bg)",
+                    color: "var(--text-color)",
+                    borderBottom: "1px solid var(--border-color)",
                     position: "sticky",
                     top: 0,
                     zIndex: 10
                 }}
             >
+
                 <h2 style={{ margin: 0 }}>📱 Daily Revenue</h2>
 
-                <button
-                    onClick={() => signOut(auth)}
-                    style={{
-                        padding: "6px 12px",
-                        fontSize: 14
-                    }}
-                >
-                    Logout
-                </button>
+                <div style={{ display: "flex", gap: 10 }}>
+                    <button
+                        onClick={() => setTheme(theme === "light" ? "dark" : "light")}
+                        style={{ padding: "6px 10px" }}
+                    >
+                        {theme === "light" ? "🌙 Dark" : "☀️ Light"}
+                    </button>
+
+                    <button onClick={() => signOut(auth)}>
+                        Logout
+                    </button>
+                </div>
             </header>
 
             {/* ✅ Main App */}
