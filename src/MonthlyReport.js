@@ -1,4 +1,4 @@
-﻿import { useState } from "react";
+import { useState } from "react";
 
 export default function MonthlyReport({ entries }) {
     const [month, setMonth] = useState(
