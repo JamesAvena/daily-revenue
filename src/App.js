@@ -42,10 +42,14 @@ function App() {
     useEffect(() => {
         const unsubscribe = onAuthStateChanged(auth, (currentUser) => {
             setUser(currentUser);
+
+            // ✅ CRITICAL: reset state when switching users
+            setItems([]);
+            setEntries([]);
+            setLoaded(false);
+
             setLoading(false);
         });
-
-
 
         return () => unsubscribe();
     }, []);
@@ -59,19 +63,30 @@ function App() {
 
             if (snap.exists()) {
                 const data = snap.data();
-                setItems(
-                    data.items || [
-                        { name: "Manok", defaultPrice: 500 },
-                        { name: "Gulay", defaultPrice: 200 },
-                    ]
-                );
+
+                // ✅ NORMALIZE ITEMS (string → object)
+                const normalizedItems = (data.items || []).map(i => {
+                    if (typeof i === "string") {
+                        return { name: i, defaultPrice: 0 };
+                    }
+                    return i;
+                });
+
+                setItems(normalizedItems);
                 setEntries(data.entries || []);
             } else {
+                // ✅ Initial default data
+                const defaults = [
+                    { name: "Manok", defaultPrice: 150 },
+                    { name: "Gulay", defaultPrice: 350 },
+                ];
+
                 await setDoc(ref, {
-                    items: ["Manok", "Gulay"],
+                    items: defaults,
                     entries: [],
                 });
-                setItems(["Manok", "Gulay"]);
+
+                setItems(defaults);
                 setEntries([]);
             }
 
@@ -83,20 +98,16 @@ function App() {
 
     useEffect(() => {
         if (!loaded || !user) return;
+        if (!Array.isArray(items) || !Array.isArray(entries)) return;
 
         const saveData = async () => {
             const ref = doc(db, "users", user.uid);
-            await setDoc(ref, {
-                items: [
-                    { name: "Manok", defaultPrice: 150 },
-                    { name: "Gulay", defaultPrice: 350 },
-                ],
-                entries: [],
-            });
+            await setDoc(ref, { items, entries });
         };
 
         saveData();
     }, [items, entries, loaded, user]);
+
 
 
     // ⏳ Wait until Firebase checks auth
