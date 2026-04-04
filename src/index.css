@@ -1,64 +1,166 @@
-/* =========================
-   THEME VARIABLES
-   ========================= */
+/* ========= GLOBAL FIX ========= */
+/* Prevents inputs from overflowing their containers */
+*, *::before, *::after {
+  box-sizing: border-box;
+}
+
+/* ========= THEME ========= */
 
 :root {
-  --bg-color: #f7f7f7;
+  --bg-color: #f6f7f8;
   --card-bg: #ffffff;
   --text-color: #111;
+  --muted-text: #6b6b6b;
   --border-color: #ddd;
-  --muted-bg: #f0f0f0;
+  --accent-color: #111;
+  --shadow: 0 6px 18px rgba(0, 0, 0, 0.08);
 }
 
 [data-theme="dark"] {
   --bg-color: #121212;
   --card-bg: #1e1e1e;
   --text-color: #f5f5f5;
+  --muted-text: #b5b5b5;
   --border-color: #333;
-  --muted-bg: #2a2a2a;
+  --accent-color: #f5f5f5;
+  --shadow: 0 6px 18px rgba(0, 0, 0, 0.4);
 }
 
 body {
+  margin: 0;
   background-color: var(--bg-color);
   color: var(--text-color);
+  font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI",
+    Roboto, sans-serif;
 }
+
+/* ========= LAYOUT ========= */
+
+.page-container {
+  max-width: 420px;
+  margin: auto;
+  padding-bottom: 24px;
+}
+
+/* ========= CARD ========= */
 
 .card {
   background: var(--card-bg);
-  padding: 18px;
-  margin-bottom: 24px;
-  border-radius: 12px;
-  box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+  border-radius: 14px;
+  padding: 18px 20px;
+  margin-bottom: 20px;
+  box-shadow: var(--shadow);
 }
 
 .card h3 {
-  margin-bottom: 14px;
+  margin: 0 0 14px;
 }
+
+/* ========= INPUTS ========= */
 
 .card input,
 .card select,
-.card textarea,
-.card button {
-  margin-bottom: 12px;
+.card textarea {
+  width: 100%;
+  padding: 10px 12px;
+  margin-top: 8px;
+  border-radius: 10px;
+  border: 1px solid var(--border-color);
   background: var(--card-bg);
   color: var(--text-color);
+}
+
+.card textarea {
+  min-height: 70px;
+  resize: vertical;
+}
+
+::placeholder {
+  color: var(--muted-text);
+}
+
+/* ========= BUTTONS ========= */
+
+button {
+  cursor: pointer;
+  font-size: 14px;
+}
+
+.primary-btn {
+  margin-top: 18px;
+  padding: 10px 18px;
+  border-radius: 999px;
+  font-weight: 600;
+  border: none;
+  background: var(--accent-color);
+  color: var(--bg-color);
+}
+
+.secondary-btn {
+  margin-top: 12px;
+  padding: 6px 12px;
+  border-radius: 8px;
   border: 1px solid var(--border-color);
-}
-
-.entry {
-  padding-top: 10px;
-  margin-top: 10px;
-}
-
-.entry button {
-  padding: 8px;
-}
-
-input[type="checkbox"] {
-  accent-color: #4caf50; /* green, visible in both modes */
+  background: transparent;
+  color: var(--text-color);
 }
 
 button:hover {
   opacity: 0.9;
 }
 
+/* ========= ITEMS ========= */
+
+.item-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding-top: 10px;
+  margin-top: 10px;
+  border-top: 1px solid var(--border-color);
+}
+
+/* ========= ENTRIES ========= */
+
+.entry-row {
+  padding-top: 12px;
+  margin-top: 12px;
+  border-top: 1px solid var(--border-color);
+}
+
+.entry-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+/* ========= TEXT ========= */
+
+.muted-text {
+  font-size: 13px;
+  color: var(--muted-text);
+}
+
+/* ========= TABS ========= */
+
+.tabs {
+  display: flex;
+  gap: 10px;
+  margin-bottom: 16px;
+}
+
+.tab-btn {
+  flex: 1;
+  padding: 10px 14px;
+  border-radius: 999px;
+  border: 1px solid var(--border-color);
+  background: transparent;
+  color: var(--text-color);
+  font-weight: 500;
+}
+
+.tab-btn.active {
+  background: var(--accent-color);
+  color: var(--bg-color);
+  border-color: var(--accent-color);
+}

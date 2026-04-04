@@ -1,5 +1,15 @@
-// Import React hooks for state and side effects
 import { useState, useEffect } from "react";
+
+/*
+  DailyRevenue
+  =========================
+  - Tab-based UI (Add Entry / Manage Items)
+  - Edit item name & default price
+  - Sort items by price
+  - Add entries with partial payments
+  - Edit entries (change paid later)
+  - Uses ONLY existing CSS classes
+*/
 
 export default function DailyRevenue({
     items,
@@ -8,236 +18,378 @@ export default function DailyRevenue({
     setEntries,
 }) {
 
-    // Temp input for adding a new item
-    const [newItem, setNewItem] = useState("");
+    /* =====================
+       TAB STATE
+       ===================== */
+    const [activeTab, setActiveTab] = useState("entry"); // entry | items
 
-    // Form state for creating a new entry
+    /* =====================
+       ADD ITEM
+       ===================== */
+    const [newItem, setNewItem] = useState("");
+    const [newItemPrice, setNewItemPrice] = useState("");
+
+    /* =====================
+       EDIT ITEM
+       ===================== */
+    const [editingItem, setEditingItem] = useState(null);
+    const [editName, setEditName] = useState("");
+    const [editPrice, setEditPrice] = useState("");
+
+    /* =====================
+       SORT ITEMS
+       ===================== */
+    const [sortOrder, setSortOrder] = useState("asc");
+
+    /* =====================
+       ADD ENTRY FORM
+       ===================== */
     const [form, setForm] = useState({
-        date: new Date().toISOString().slice(0, 10), // Defaults to today
-        item: items[0],                              // Selected item
-        amount: "",                                  // Peso amount
-        paid: false,                                 // Paid or utang
-        notes: "",                                   // Optional notes
+        date: new Date().toISOString().slice(0, 10),
+        item: "",
+        amountTotal: "",
+        amountPaid: "",
+        notes: "",
     });
 
-    /* ===============================
-       FIRESTORE DATA LOADING (READ)
-       =============================== */
+    /* =====================
+       EDIT ENTRY
+       ===================== */
+    const [editingEntryId, setEditingEntryId] = useState(null);
+    const [editPaid, setEditPaid] = useState("");
+    const [editNotes, setEditNotes] = useState("");
 
-
-
-    /* ===============================
-       KEEP FORM ITEM IN SYNC
-       =============================== */
-
-    // Whenever items change (e.g., loaded from Firestore),
-    // ensure the form selects a valid item
+    /* =====================
+       DEFAULT ITEM
+       ===================== */
     useEffect(() => {
-        if (items.length > 0) {
-            setForm(f => ({ ...f, item: items[0] }));
+        if (items.length > 0 && !form.item) {
+            const first = items[0];
+            setForm(f => ({
+                ...f,
+                item: first.name,
+                amountTotal: first.defaultPrice.toString(),
+                amountPaid: first.defaultPrice.toString(),
+            }));
         }
-    }, [items]);
+    }, [items, form.item]);
 
-
-
-    /* ===============================
+    /* =====================
        ITEM MANAGEMENT
-       =============================== */
-
-    // Add a new item (e.g., Manok, Gulay)
+       ===================== */
     const addItem = () => {
-        // Prevent empty names or duplicates
-        if (!newItem.trim() || items.includes(newItem)) return;
+        if (!newItem.trim() || !newItemPrice) return;
+        if (items.some(i => i.name === newItem)) return;
 
-        setItems([...items, newItem]);
+        setItems([
+            ...items,
+            { name: newItem, defaultPrice: Number(newItemPrice) },
+        ]);
+
         setNewItem("");
+        setNewItemPrice("");
     };
 
-    // Remove an item only if it has no existing entries
-    const removeItem = (item) => {
-        const used = entries.find(e => e.item === item);
+    const startEditItem = (item) => {
+        setEditingItem(item.name);
+        setEditName(item.name);
+        setEditPrice(item.defaultPrice.toString());
+    };
 
-        if (used) {
+    const saveEditItem = () => {
+        setItems(items.map(i =>
+            i.name === editingItem
+                ? { name: editName, defaultPrice: Number(editPrice) }
+                : i
+        ));
+        setEditingItem(null);
+    };
+
+    const cancelEditItem = () => setEditingItem(null);
+
+    const removeItem = (name) => {
+        if (entries.some(e => e.item === name)) {
             alert("This item has existing entries.");
             return;
         }
-
-        setItems(items.filter(i => i !== item));
+        setItems(items.filter(i => i.name !== name));
     };
 
-    /* ===============================
-       ENTRY MANAGEMENT
-       =============================== */
+    const sortedItems = [...items].sort((a, b) =>
+        sortOrder === "asc"
+            ? a.defaultPrice - b.defaultPrice
+            : b.defaultPrice - a.defaultPrice
+    );
 
-    // Add a new revenue entry
+    /* =====================
+       ENTRY MANAGEMENT
+       ===================== */
     const addEntry = () => {
-        // Prevent adding empty amounts
-        if (!form.amount) return;
+        if (!form.amountTotal) return;
+
+        const total = Number(form.amountTotal);
+        const paid = Math.min(Number(form.amountPaid) || 0, total);
 
         setEntries([
             ...entries,
             {
-                id: Date.now(),           // Unique ID for deletion
-                ...form,                  // Copy form values
-                amount: Number(form.amount),
+                id: Date.now(),
+                date: form.date,
+                item: form.item,
+                amountTotal: total,
+                amountPaid: paid,
+                notes: form.notes,
             },
         ]);
 
-        // Reset form fields except date and item
-        setForm({ ...form, amount: "", paid: false, notes: "" });
+        setForm({ ...form, amountTotal: "", amountPaid: "", notes: "" });
     };
 
-    // Delete a specific entry (paid or utang)
+    const startEditEntry = (entry) => {
+        setEditingEntryId(entry.id);
+        setEditPaid(entry.amountPaid.toString());
+        setEditNotes(entry.notes || "");
+    };
+
+    const saveEditEntry = (entry) => {
+        setEntries(entries.map(e =>
+            e.id === entry.id
+                ? {
+                    ...e,
+                    amountPaid: Math.min(Number(editPaid) || 0, e.amountTotal),
+                    notes: editNotes,
+                }
+                : e
+        ));
+        setEditingEntryId(null);
+    };
+
+    const cancelEditEntry = () => setEditingEntryId(null);
+
     const removeEntry = (id) => {
         setEntries(entries.filter(e => e.id !== id));
     };
 
-    /* ===============================
-       DERIVED DATA (SUMMARY)
-       =============================== */
-
-    // Entries filtered by selected date
+    /* =====================
+       SUMMARY
+       ===================== */
     const dailyEntries = entries.filter(e => e.date === form.date);
+    const totalPaid = dailyEntries.reduce((s, e) => s + e.amountPaid, 0);
+    const totalUnpaid = dailyEntries.reduce(
+        (s, e) => s + (e.amountTotal - e.amountPaid),
+        0
+    );
 
-    // Total of PAID entries for the selected day
-    const totalPaid = dailyEntries
-        .filter(e => e.paid)
-        .reduce((s, e) => s + e.amount, 0);
-
-    // Total of UTANG entries for the selected day
-    const totalDebt = dailyEntries
-        .filter(e => !e.paid)
-        .reduce((s, e) => s + e.amount, 0);
-
-    /* ===============================
-       UI RENDERING
-       =============================== */
-
+    /* =====================
+       UI
+       ===================== */
     return (
-        <div style={{ maxWidth: 420, margin: "auto" }}>
+        <div className="page-container">
 
-            {/* Item Management */}
-            <section className="card">
-                <h3>Items</h3>
-
-                <input
-                    placeholder="New item"
-                    value={newItem}
-                    onChange={e => setNewItem(e.target.value)}
-                />
-
-                <button onClick={addItem}>➕ Add Item</button>
-
-                {items.map(i => (
-                    <div key={i} className="row">
-                        <span>{i}</span>
-                        <button onClick={() => removeItem(i)}>🗑</button>
-                    </div>
-                ))}
-            </section>
-
-            {/* Add Entry Form */}
-            <section className="card">
-                <h3>Add Entry</h3>
-
-                <input
-                    type="date"
-                    value={form.date}
-                    onChange={e => setForm({ ...form, date: e.target.value })}
-                />
-
-                <select
-                    value={form.item}
-                    onChange={e => setForm({ ...form, item: e.target.value })}
+            {/* TABS */}
+            <div className="tabs">
+                <button
+                    className={`tab-btn ${activeTab === "entry" ? "active" : ""}`}
+                    onClick={() => setActiveTab("entry")}
                 >
-                    {items.map(i => <option key={i}>{i}</option>)}
-                </select>
-
-                <input
-                    type="number"
-                    placeholder="Amount (₱)"
-                    value={form.amount}
-                    onChange={e => setForm({ ...form, amount: e.target.value })}
-                />
-
-                <div
-                    style={{
-                        display: "flex",
-                        alignItems: "center",
-                        gap: 10,
-                        marginTop: 10,
-                        padding: "12px 14px",
-                        borderRadius: 10,
-                        background: "var(--muted-bg)",
-                        color: "var(--text-color)"
-                    }}
+                    ➕ Add Entry
+                </button>
+                <button
+                    className={`tab-btn ${activeTab === "items" ? "active" : ""}`}
+                    onClick={() => setActiveTab("items")}
                 >
+                    🧾 Manage Items
+                </button>
+            </div>
+
+            {/* ITEMS TAB */}
+            {activeTab === "items" && (
+                <section className="card">
+                    <h3>Items</h3>
+
                     <input
-                        type="checkbox"
-                        checked={form.paid}
-                        onChange={e => setForm({ ...form, paid: e.target.checked })}
-                        style={{ transform: "scale(1.3)" }}
+                        placeholder="New item name"
+                        value={newItem}
+                        onChange={e => setNewItem(e.target.value)}
                     />
-                    <span style={{ fontSize: 16, fontWeight: 500 }}>
-                        Mark as Paid
-                    </span>
-                </div>
 
-                <textarea
-                    placeholder="Notes"
-                    value={form.notes}
-                    onChange={e => setForm({ ...form, notes: e.target.value })}
-                />
+                    <input
+                        type="number"
+                        placeholder="Default price (₱)"
+                        value={newItemPrice}
+                        onChange={e => setNewItemPrice(e.target.value)}
+                    />
 
-                <button onClick={addEntry}>💾 Save Entry</button>
-            </section>
+                    <button className="secondary-btn" onClick={addItem}>
+                        ➕ Add Item
+                    </button>
 
-            {/* Daily Summary */}
+                    <div style={{ marginTop: 12 }}>
+                        <button
+                            className="secondary-btn"
+                            onClick={() => setSortOrder(sortOrder === "asc" ? "desc" : "asc")}
+                        >
+                            Sort by Price {sortOrder === "asc" ? "↑" : "↓"}
+                        </button>
+                    </div>
+
+                    {sortedItems.map(item => (
+                        <div key={item.name} className="item-row">
+                            {editingItem === item.name ? (
+                                <div className="entry-actions">
+                                    <input
+                                        value={editName}
+                                        onChange={e => setEditName(e.target.value)}
+                                    />
+                                    <input
+                                        type="number"
+                                        value={editPrice}
+                                        onChange={e => setEditPrice(e.target.value)}
+                                    />
+                                    <button onClick={saveEditItem}>💾</button>
+                                    <button onClick={cancelEditItem}>✖</button>
+                                </div>
+                            ) : (
+                                <>
+                                    <div>
+                                        <strong>{item.name}</strong>
+                                        <div className="muted-text">
+                                            Default: ₱{item.defaultPrice}
+                                        </div>
+                                    </div>
+                                    <div className="entry-actions">
+                                        <button onClick={() => startEditItem(item)}>✏️</button>
+                                        <button onClick={() => removeItem(item.name)}>🗑</button>
+                                    </div>
+                                </>
+                            )}
+                        </div>
+                    ))}
+                </section>
+            )}
+
+            {/* ADD ENTRY TAB */}
+            {activeTab === "entry" && (
+                <section className="card">
+                    <h3>Add Entry</h3>
+
+                    {/* Date */}
+                    <label className="muted-text">Date</label>
+                    <input
+                        type="date"
+                        value={form.date}
+                        onChange={e =>
+                            setForm({ ...form, date: e.target.value })
+                        }
+                    />
+
+                    {/* Item */}
+                    <label className="muted-text">Item</label>
+                    <select
+                        value={form.item}
+                        onChange={e => {
+                            const selected = items.find(i => i.name === e.target.value);
+                            setForm({
+                                ...form,
+                                item: selected.name,
+                                amountTotal: selected.defaultPrice,
+                                amountPaid: selected.defaultPrice,
+                            });
+                        }}
+                    >
+                        {items.map(i => (
+                            <option key={i.name}>{i.name}</option>
+                        ))}
+                    </select>
+
+                    {/* Total Amount */}
+                    <label className="muted-text">Total Amount</label>
+                    <input
+                        type="number"
+                        placeholder="₱0.00"
+                        value={form.amountTotal}
+                        onChange={e =>
+                            setForm({ ...form, amountTotal: e.target.value })
+                        }
+                    />
+
+                    {/* Amount Paid */}
+                    <label className="muted-text">Amount Paid</label>
+                    <input
+                        type="number"
+                        placeholder="₱0.00"
+                        value={form.amountPaid}
+                        onChange={e =>
+                            setForm({ ...form, amountPaid: e.target.value })
+                        }
+                    />
+
+                    {/* Unpaid Preview */}
+                    <div className="muted-text">
+                        Unpaid: ₱{Math.max(0, form.amountTotal - form.amountPaid)}
+                    </div>
+
+                    {/* Notes */}
+                    <label className="muted-text">Notes</label>
+                    <textarea
+                        placeholder="Optional notes"
+                        value={form.notes}
+                        onChange={e =>
+                            setForm({ ...form, notes: e.target.value })
+                        }
+                    />
+
+                    <button className="primary-btn" onClick={addEntry}>
+                        💾 Save Entry
+                    </button>
+                </section>
+            )}
+            ``
+
+            {/* SUMMARY */}
             <section className="card">
                 <h3>Summary</h3>
                 <p>✅ Paid: ₱{totalPaid}</p>
-                <p>⏳ Unpaid: ₱{totalDebt}</p>
+                <p>⏳ Unpaid: ₱{totalUnpaid}</p>
             </section>
 
-            {/* Entries List */}
+            {/* ENTRIES */}
             <section className="card">
                 <h3>Entries</h3>
 
                 {dailyEntries.map(e => (
-                    <div key={e.id} className="entry">
-                        {/* Item + Amount */}
-                        <strong>{e.item}</strong> — ₱{e.amount}
-                        {e.paid ? " ✅ Paid" : " ⏳ Unpaid"}
+                    <div key={e.id} className="entry-row">
+                        <strong>{e.item}</strong> — ₱{e.amountTotal}
 
-                        {/* Notes */}
-                        {e.notes && (
-                            <div style={{ marginTop: 4, fontSize: 13, opacity: 0.85 }}>
-                                {e.notes}
-                            </div>
+                        {editingEntryId === e.id ? (
+                            <>
+                                <input
+                                    type="number"
+                                    value={editPaid}
+                                    onChange={ev => setEditPaid(ev.target.value)}
+                                />
+                                <textarea
+                                    value={editNotes}
+                                    onChange={ev => setEditNotes(ev.target.value)}
+                                />
+                                <div className="entry-actions">
+                                    <button onClick={() => saveEditEntry(e)}>💾 Save</button>
+                                    <button onClick={cancelEditEntry}>✖ Cancel</button>
+                                </div>
+                            </>
+                        ) : (
+                            <>
+                                <div>✅ Paid: ₱{e.amountPaid}</div>
+                                <div>⏳ Unpaid: ₱{e.amountTotal - e.amountPaid}</div>
+                                {e.notes && (
+                                    <div className="muted-text">{e.notes}</div>
+                                )}
+                                <div className="entry-actions">
+                                    <button onClick={() => startEditEntry(e)}>✏️ Edit</button>
+                                    <button onClick={() => removeEntry(e.id)}>🗑 Delete</button>
+                                </div>
+                            </>
                         )}
-
-                        {/* Action buttons */}
-                        <div
-                            style={{
-                                display: "flex",
-                                gap: 10,
-                                marginTop: 10
-                            }}
-                        >
-                            <button
-                                style={{ flex: 1 }}
-                                //onClick={() => startEdit(e)}   // edit logic comes next
-                            >
-                                ✏️ Edit
-                            </button>
-
-                            <button
-                                style={{ flex: 1 }}
-                                onClick={() => removeEntry(e.id)}
-                            >
-                                🗑 Delete
-                            </button>
-                        </div>
                     </div>
                 ))}
             </section>

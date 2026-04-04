@@ -59,7 +59,12 @@ function App() {
 
             if (snap.exists()) {
                 const data = snap.data();
-                setItems(data.items || ["Manok", "Gulay"]);
+                setItems(
+                    data.items || [
+                        { name: "Manok", defaultPrice: 500 },
+                        { name: "Gulay", defaultPrice: 200 },
+                    ]
+                );
                 setEntries(data.entries || []);
             } else {
                 await setDoc(ref, {
@@ -81,7 +86,13 @@ function App() {
 
         const saveData = async () => {
             const ref = doc(db, "users", user.uid);
-            await setDoc(ref, { items, entries });
+            await setDoc(ref, {
+                items: [
+                    { name: "Manok", defaultPrice: 150 },
+                    { name: "Gulay", defaultPrice: 350 },
+                ],
+                entries: [],
+            });
         };
 
         saveData();
@@ -166,7 +177,7 @@ function App() {
                     onClick={() => setPage("items")}
                     style={navButtonStyle(page === "items")}
                 >
-                    items
+                    Items
                 </button>
             </div>
 
